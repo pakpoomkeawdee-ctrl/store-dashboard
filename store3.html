@@ -1029,6 +1029,37 @@ const S = { processed:{}, raw:{}, charts:{}, range:'today', timer:null, customSt
 
 document.getElementById('sidebarMount').outerHTML = buildSidebar('store3');
 document.getElementById('dateBarMount').outerHTML = buildDateBar();
+function handleDateSelect(val){
+  if(val==='custom'){
+    const pop=document.getElementById('datepickerPopoverMobile');
+    if(pop){ pop.style.display=pop.style.display==='none'?'block':'none'; }
+  } else {
+    closeDatePickerMobile();
+    setRange(val);
+  }
+}
+function closeDatePickerMobile(){
+  const p=document.getElementById('datepickerPopoverMobile');
+  if(p) p.style.display='none';
+}
+function applyCustomRangeMobile(){
+  const f=document.getElementById('dpFromMobile'),t=document.getElementById('dpToMobile');
+  if(!f||!t||!f.value||!t.value){ alert('กรุณาเลือกวันที่ให้ครบ'); return; }
+  S.customStart=f.value; S.customEnd=t.value;
+  const lbl=f.value.slice(5)+' – '+t.value.slice(5);
+  const sel=document.getElementById('dateSelect');
+  if(sel){ const opt=sel.querySelector('option[value="custom"]'); if(opt) opt.textContent='📅 '+lbl; }
+  closeDatePickerMobile();
+  setRange('custom');
+}
+function syncDateUI(){
+  const mobile=window.innerWidth<=900;
+  const wrap=document.getElementById('dateSelectWrap');
+  const pills=document.getElementById('pillGroup');
+  if(wrap) wrap.style.display=mobile?'flex':'none';
+  if(pills) pills.style.display=mobile?'none':'flex';
+}
+window.addEventListener('resize',syncDateUI);
 syncDateUI();
 document.getElementById('headerDate').textContent =
   new Date().toLocaleDateString('th-TH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});

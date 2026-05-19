@@ -453,7 +453,16 @@
       .charts-3col  { grid-template-columns:1fr; }
       .page      { padding:16px 14px 32px; }
       .topbar    { padding:0 14px; }
-      .pill-group { display:none; }
+      .pill-group { 
+        display:flex; 
+        overflow-x:auto; 
+        -webkit-overflow-scrolling:touch;
+        scrollbar-width:none;
+        padding-bottom:2px;
+        flex-wrap:nowrap;
+      }
+      .pill-group::-webkit-scrollbar { display:none; }
+      .pill { white-space:nowrap; flex-shrink:0; }
     }
     @media (max-width:580px) {
       .kpi-grid  { grid-template-columns:repeat(2,1fr); }

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ร้านข้าวสุกี้ไข่ข้น — Sales Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shared.css">
+  <style>:root { --store-color:#f0c040; --store-rgb:240,192,64; --store-glow:rgba(240,192,64,.14); }</style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="shared.js"></script>
+</head>
+<body>
+<div class="app">
+  <div id="sidebarMount"></div>
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" onclick="toggleSidebar()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <div class="topbar-title">ร้านข้าวสุกี้ไข่ข้น</div>
+          <div class="topbar-date" id="headerDate">—</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div id="dateBarMount"></div>
+        <button class="btn" onclick="exportCSV()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="btn-label">Export</span>
+        </button>
+        <button class="btn" id="refreshBtn" onclick="refresh()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.61"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="page">
+      <div class="store-hero">
+        <div class="conn-badge demo" id="connBadge"><span class="conn-badge-dot"></span>Demo Mode</div>
+        <div class="store-hero-top">
+          <div class="store-hero-icon">🍳</div>
+          <div><div class="store-hero-name">ร้านข้าวสุกี้ไข่ข้น</div><div class="store-hero-sub" id="heroSub">กำลังโหลด...</div></div>
+        </div>
+        <div class="store-hero-stats">
+          <div class="hero-stat"><div class="hero-stat-lbl" id="lbl_today">ยอดขายวันนี้</div><div class="hero-stat-val" id="h_today">—</div><div class="hero-stat-sub" id="h_orders" style="color:var(--t4)">—</div></div>
+          <div class="hero-stat"><div class="hero-stat-lbl">ยอดขายเดือนนี้</div><div class="hero-stat-val" id="h_month">—</div><div class="hero-stat-sub" id="h_growth" style="color:var(--green)">—</div></div>
+          <div class="hero-stat"><div class="hero-stat-lbl">เฉลี่ยต่อออเดอร์</div><div class="hero-stat-val" id="h_avg">—</div><div class="hero-stat-sub" style="color:var(--t4)">บาท/ออเดอร์</div></div>
+          <div class="hero-stat"><div class="hero-stat-lbl">กำไรโดยประมาณ</div><div class="hero-stat-val" id="h_profit">—</div><div class="hero-stat-sub" style="color:var(--t4)">เดือนนี้ ~18%</div></div>
+        </div>
+      </div>
+      <section class="section">
+        <div class="sec-head"><div><div class="sec-title">ตัวชี้วัดหลัก</div><div class="sec-sub" id="kpiSub">— วันนี้</div></div></div>
+        <div class="kpi-grid kpi-grid-6" id="kpiGrid"></div>
+      </section>
+      <section class="section">
+        <div class="detail-grid">
+          <div class="card">
+            <div class="sec-head"><div><div class="sec-title">Revenue Trend</div><div class="sec-sub">ยอดขายรายวัน 30 วันล่าสุด</div></div></div>
+            <div class="chart-wrap chart-wrap-lg"><canvas id="revChart"></canvas></div>
+          </div>
+          <div class="card"><div class="sec-head"><div><div class="sec-title">สถิติสรุป</div><div class="sec-sub">Peak Hours & สถิติเดือนนี้</div></div></div><div id="statsPanel"></div></div>
+        </div>
+      </section>
+      <section class="section">
+        <div class="charts-2col">
+          <div class="card"><div class="sec-head"><div><div class="sec-title">เปรียบเทียบรายเดือน</div><div class="sec-sub">6 เดือนล่าสุด</div></div></div><div class="chart-wrap chart-wrap-md"><canvas id="barChart"></canvas></div></div>
+          <div class="card"><div class="sec-head"><div><div class="sec-title">ชั่วโมงขายดี</div><div class="sec-sub">Peak Hours Heatmap</div></div></div><div id="heatmapWrap"></div></div>
+        </div>
+      </section>
+      <section class="section">
+        <div class="card">
+          <div class="sec-head"><div><div class="sec-title">เมนูขายดี</div><div class="sec-sub">Top 10 เมนูของสาขานี้</div></div></div>
+          <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>#</th><th>ชื่อเมนู</th><th style="text-align:right">จำนวน</th><th style="text-align:right">ยอดขาย</th><th style="min-width:120px">สัดส่วน</th></tr></thead><tbody id="itemsTbody"><tr><td colspan="5" style="text-align:center;padding:24px;color:var(--t4)">กำลังโหลด...</td></tr></tbody></table></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+const STORE = CFG.STORES[2];
+const S = { processed:{}, raw:{}, charts:{}, range:'today', timer:null, customStart:null, customEnd:null };
+
+document.getElementById('sidebarMount').outerHTML = buildSidebar('store3');
+document.getElementById('dateBarMount').outerHTML = buildDateBar();
+document.getElementById('headerDate').textContent =
+  new Date().toLocaleDateString('th-TH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+function setRange(range){
+  S.range=range;
+  if(range!=='custom') closeDatePicker();
+  document.querySelectorAll('.pill[data-r]').forEach(p=>p.classList.toggle('active',p.dataset.r===range));
+  const el=document.getElementById('kpiSub');
+  if(el) el.textContent='— '+fmtRangeLabel(range,S.customStart,S.customEnd);
+  if(S.raw[STORE.id]) S.processed[STORE.id]=processStore(S.raw[STORE.id],STORE);
+  renderAll();
+}
+
+function renderHero(){
+  const d=S.processed[STORE.id]; if(!d) return;
+  const rl={today:'วันนี้',yesterday:'เมื่อวาน',week:'7 วัน',month:'เดือนนี้',all:'รวม',custom:'ช่วงนี้'}[S.range]||'วันนี้';
+  const lbl=document.getElementById('lbl_today'); if(lbl) lbl.textContent='ยอดขาย'+rl;
+  document.getElementById('h_today').textContent='฿'+fmtC(d.todaySales);
+  document.getElementById('h_orders').textContent=fmt(d.todayOrders,0)+' ออเดอร์';
+  document.getElementById('h_month').textContent='฿'+fmtC(d.monthSales);
+  const g=d.growth; document.getElementById('h_growth').textContent=(g>=0?'↑':'')+g.toFixed(1)+'% vs เดือนก่อน';
+  document.getElementById('h_growth').style.color=g>=0?'var(--green)':'var(--red)';
+  document.getElementById('h_avg').textContent='฿'+fmtC(d.avgOrder);
+  document.getElementById('h_profit').textContent='฿'+fmtC(d.totalProfit);
+  document.getElementById('heroSub').textContent=d.isDemo?'ข้อมูลสมมติ (Demo Mode)':'เชื่อมต่อ Google Sheets · '+d.totalRec+' รายการ';
+  const badge=document.getElementById('connBadge');
+  if(badge){ badge.className='conn-badge'+(d.isDemo?' demo':''); badge.innerHTML='<span class="conn-badge-dot"></span>'+(d.isDemo?'Demo Mode':'เชื่อมต่อแล้ว'); }
+}
+
+function renderKPIs(){
+  const d=S.processed[STORE.id]; if(!d) return;
+  const rl={today:'วันนี้',yesterday:'เมื่อวาน',week:'7 วัน',month:'เดือนนี้',all:'รวม',custom:'ช่วงนี้'}[S.range]||'วันนี้';
+  const ph=d.peakH>=0?pad(d.peakH)+':00–'+pad((d.peakH+1)%24)+':00':'—';
+  const kpis=[
+    {lbl:'ยอดขาย'+rl,      val:'฿'+fmtC(d.todaySales),  meta:'รายรับทั้งหมด',icon:'💰',change:null},
+    {lbl:'ออเดอร์'+rl,     val:fmt(d.todayOrders,0),     meta:'รายการ',icon:'🧾',change:null},
+    {lbl:'ยอดขายเดือนนี้', val:'฿'+fmtC(d.monthSales),  meta:'เดือนปัจจุบัน',icon:'📈',change:d.growth},
+    {lbl:'เฉลี่ยต่อออเดอร์',val:'฿'+fmtC(d.avgOrder),   meta:'บาท/ออเดอร์',icon:'📊',change:null},
+    {lbl:'กำไรโดยประมาณ',  val:'฿'+fmtC(d.totalProfit), meta:'เดือนนี้ ~18%',icon:'💎',change:null},
+    {lbl:'ชั่วโมงขายดี',   val:ph,                       meta:'Peak Hour',icon:'⏰',change:null}
+  ];
+  const g=document.getElementById('kpiGrid'); if(!g) return;
+  g.innerHTML=kpis.map(k=>{
+    const chg=k.change!=null?`<span class="badge ${k.change>=0?'up':'down'}">${k.change>=0?'↑':'↓'}${Math.abs(k.change).toFixed(1)}%</span>`:'';
+    return`<div class="card kpi-card"><div class="kpi-icon">${k.icon}</div><div class="kpi-lbl">${k.lbl}</div><div class="kpi-val" style="color:var(--store-color);">${k.val}</div><div class="kpi-meta">${k.meta}</div>${chg}</div>`;
+  }).join('');
+}
+
+function renderStats(){
+  const d=S.processed[STORE.id]; if(!d) return;
+  const panel=document.getElementById('statsPanel'); if(!panel) return;
+  const maxH=Math.max(...Object.values(d.byHour),1);
+  const peakHours=Object.entries(d.byHour).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  let html='<div style="margin-bottom:16px;"><div class="accent-bar"></div>';
+  html+='<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--t5);margin-bottom:12px;">ชั่วโมงขายดีสุด</div>';
+  html+=peakHours.map(([h,v])=>`<div style="margin-bottom:9px;"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:11px;color:var(--t3);">${pad(+h)}:00</span><span style="font-size:11px;font-weight:600;color:var(--t2);">฿${fmtC(v)}</span></div><div class="compare-bar"><div class="compare-fill" style="width:${(v/maxH*100).toFixed(0)}%;"></div></div></div>`).join('');
+  html+='</div><div>';
+  html+='<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--t5);margin-bottom:10px;">สถิติเดือนนี้</div>';
+  html+=`<div class="stat-row"><span class="stat-row-lbl">จำนวนออเดอร์รวม</span><span class="stat-row-val">${fmt(d.monthOrders,0)} ออเดอร์</span></div>`;
+  html+=`<div class="stat-row"><span class="stat-row-lbl">เฉลี่ยต่อวัน</span><span class="stat-row-val">฿${fmtC(d.monthSales/30)}</span></div>`;
+  html+=`<div class="stat-row"><span class="stat-row-lbl">เดือนก่อนหน้า</span><span class="stat-row-val">฿${fmtC(d.prevSales)}</span></div>`;
+  html+=`<div class="stat-row"><span class="stat-row-lbl">การเติบโต</span><span class="stat-row-val" style="color:${d.growth>=0?'var(--green)':'var(--red)'};">${(d.growth>=0?'+':'')+d.growth.toFixed(1)}%</span></div>`;
+  html+='</div>';
+  panel.innerHTML=html;
+}
+
+function renderRevLine(){
+  if(!hasChart()) return;
+  killChart('rev');
+  const canvas=document.getElementById('revChart'); if(!canvas) return;
+  const d=S.processed[STORE.id]; if(!d) return;
+  S.charts['rev']=new Chart(canvas,{type:'line',data:{labels:d.dailySeries.map(p=>p.date.slice(5)),datasets:[{label:'ยอดขาย',data:d.dailySeries.map(p=>p.sales),borderColor:STORE.color,backgroundColor:'rgba('+STORE.rgb+',.08)',borderWidth:2.5,pointRadius:0,tension:.4,fill:true}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{...TT,callbacks:{label:ctx=>` ฿${fmtC(ctx.parsed.y)}`}}},scales:{x:{...AX.x},y:{...AX.y}}}});
+}
+
+function renderBar(){
+  if(!hasChart()) return;
+  killChart('bar');
+  const canvas=document.getElementById('barChart'); if(!canvas) return;
+  const d=S.processed[STORE.id]; if(!d) return;
+  S.charts['bar']=new Chart(canvas,{type:'bar',data:{labels:d.last6M.map(m=>m.label),datasets:[{label:'ยอดขาย',data:d.last6M.map(m=>m.sales),backgroundColor:'rgba('+STORE.rgb+',.5)',borderColor:STORE.color,borderWidth:1.5,borderRadius:8,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TT,callbacks:{label:ctx=>` ฿${fmtC(ctx.parsed.y)}`}}},scales:AX}});
+}
+
+function renderHeatmap(){
+  const d=S.processed[STORE.id]; if(!d) return;
+  const wrap=document.getElementById('heatmapWrap'); if(!wrap) return;
+  const hours=Array.from({length:18},(_,i)=>i+6);
+  const maxV=Math.max(...Object.values(d.byHour),1);
+  let rows=hours.map(h=>{
+    const v=d.byHour[h]||0; const pct=v/maxV;
+    return`<tr><td style="color:var(--t3);font-size:12px;">${pad(h)}:00</td><td style="font-weight:600;color:var(--t2);font-size:12px;">${v>0?'฿'+fmtC(v):'—'}</td><td><div style="height:6px;border-radius:3px;background:var(--card-bdr);overflow:hidden;"><div style="height:100%;width:${(pct*100).toFixed(0)}%;background:${STORE.color};opacity:${(0.2+pct*0.8).toFixed(2)};border-radius:3px;"></div></div></td></tr>`;
+  }).join('');
+  wrap.innerHTML=`<div class="heatmap-wrap"><table><thead><tr><th>ชั่วโมง</th><th>ยอดขาย</th><th style="min-width:90px">ระดับ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function renderItems(){
+  const d=S.processed[STORE.id]; if(!d) return;
+  const tbody=document.getElementById('itemsTbody'); if(!tbody) return;
+  const maxS=d.topItems[0]?.sales||1;
+  tbody.innerHTML=d.topItems.map((item,i)=>{
+    const rCls=i===0?'r1':i===1?'r2':i===2?'r3':'';
+    return`<tr><td><span class="rank ${rCls}">${i+1}</span></td><td style="font-weight:500;color:var(--t1);">${item.name}</td><td style="text-align:right;color:var(--t3);">${fmt(item.qty,0)}</td><td style="text-align:right;font-weight:600;color:var(--t2);">฿${fmtC(item.sales)}</td><td><div class="bar-track" style="height:5px;margin:0;"><div class="bar-fill" style="width:${(item.sales/maxS*100).toFixed(0)}%;background:${STORE.color};"></div></div></td></tr>`;
+  }).join('')||'<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--t4)">ไม่มีข้อมูล</td></tr>';
+}
+
+function renderAll(){
+  renderHero(); renderKPIs(); renderRevLine(); renderStats(); renderBar(); renderHeatmap(); renderItems();
+}
+
+async function refresh(){
+  const btn=document.getElementById('refreshBtn');
+  if(btn) btn.classList.add('spinning');
+  try{
+    const table=await fetchSheet(STORE.sheetId);
+    S.raw[STORE.id]=table;
+    S.processed[STORE.id]=processStore(table,STORE);
+    setSbStatus('อัปเดต '+new Date().toLocaleTimeString('th-TH'));
+    toast('🔄 ข้อมูลอัปเดตแล้ว');
+  }catch(e){
+    console.warn(STORE.name,e.message);
+    if(!S.processed[STORE.id]) S.processed[STORE.id]=buildDemoData(STORE);
+    setSbStatus('⚠️ Demo Mode');
+  }
+  if(btn) btn.classList.remove('spinning');
+  renderAll();
+}
+
+function exportCSV(){
+  const d=S.processed[STORE.id]; if(!d) return;
+  doExport([['เมนู','ยอดขาย','จำนวน'],...d.topItems.map(i=>[i.name,i.sales,i.qty])],STORE.id+'_'+new Date().toISOString().slice(0,10)+'.csv');
+  toast('📥 Export สำเร็จ');
+}
+
+function init(){
+  if(hasChart()) Chart.defaults.font.family="'Inter',-apple-system,system-ui,sans-serif";
+  S.processed[STORE.id]=buildDemoData(STORE);
+  renderAll();
+  setSbStatus('กำลังดึงข้อมูลจริง...');
+  refresh().catch(e=>console.warn(e));
+  clearInterval(S.timer);
+  S.timer=setInterval(()=>refresh().catch(e=>console.warn(e)),CFG.REFRESH_MS);
+}
+init();
+</script>
+</body>
+</html>

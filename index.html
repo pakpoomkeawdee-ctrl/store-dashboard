@@ -199,6 +199,23 @@
     .pill.active { background: var(--t1); border-color: var(--t1); color: var(--bg); font-weight:600; }
     .pill.cal-pill { gap:5px; display:flex; align-items:center; }
     .pill.cal-pill svg { width:11px; height:11px; flex-shrink:0; }
+    /* Date dropdown */
+    .date-select {
+      appearance:none; -webkit-appearance:none;
+      background: var(--card-bg);
+      border: 1px solid var(--card-bdr);
+      color: var(--t1);
+      font-size:13px; font-weight:600;
+      padding:6px 32px 6px 12px;
+      border-radius:100px;
+      cursor:pointer;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat:no-repeat;
+      background-position:right 10px center;
+      min-width:110px;
+      outline:none;
+    }
+    .date-select:focus { border-color:rgba(255,255,255,.3); }
 
     /* Date picker popover */
     .dp-wrap { position:relative; }
@@ -453,20 +470,14 @@
       .charts-3col  { grid-template-columns:1fr; }
       .page      { padding:16px 14px 32px; }
       .topbar    { padding:0 14px; }
-      .pill-group { 
-        display:flex; 
-        overflow-x:auto; 
-        -webkit-overflow-scrolling:touch;
-        scrollbar-width:none;
-        padding-bottom:2px;
-        flex-wrap:nowrap;
-      }
-      .pill-group::-webkit-scrollbar { display:none; }
-      .pill { white-space:nowrap; flex-shrink:0; }
+      .pill-group { display:none; }
+      .date-select-wrap { display:flex; }
     }
     @media (max-width:580px) {
       .kpi-grid  { grid-template-columns:repeat(2,1fr); }
       .btn-label { display:none; }
+      .page { overflow-x:hidden; }
+      * { box-sizing:border-box; }
     }
     @media (max-width:380px) {
       .kpi-grid  { grid-template-columns:1fr; }
@@ -867,26 +878,51 @@ function buildSidebar(activePage){
 /* ── DATE FILTER BAR ─────────────────────────────────── */
 function buildDateBar(){
   return `
-  <div class="pill-group" id="pillGroup">
-    <button class="pill active" data-r="today"     onclick="setRange('today')">วันนี้</button>
-    <button class="pill"        data-r="yesterday" onclick="setRange('yesterday')">เมื่อวาน</button>
-    <button class="pill"        data-r="week"      onclick="setRange('week')">7 วัน</button>
-    <button class="pill"        data-r="month"     onclick="setRange('month')">เดือนนี้</button>
-    <button class="pill"        data-r="all"       onclick="setRange('all')">ทั้งหมด</button>
-    <div class="dp-wrap">
-      <button class="pill cal-pill" data-r="custom" id="customPill" onclick="toggleDatePicker()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        <span id="customPillLabel">เลือกวัน</span>
-      </button>
-      <div id="datepickerPopover" class="datepicker-popover" style="display:none;">
-        <div class="dp-title">เลือกช่วงวันที่</div>
-        <div class="dp-row">
-          <label>ตั้งแต่<input type="date" id="dpFrom"></label>
-          <label>ถึง<input type="date" id="dpTo"></label>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <div class="pill-group" id="pillGroup">
+      <button class="pill active" data-r="today"     onclick="setRange('today')">วันนี้</button>
+      <button class="pill"        data-r="yesterday" onclick="setRange('yesterday')">เมื่อวาน</button>
+      <button class="pill"        data-r="week"      onclick="setRange('week')">7 วัน</button>
+      <button class="pill"        data-r="month"     onclick="setRange('month')">เดือนนี้</button>
+      <button class="pill"        data-r="all"       onclick="setRange('all')">ทั้งหมด</button>
+      <div class="dp-wrap">
+        <button class="pill cal-pill" data-r="custom" id="customPill" onclick="toggleDatePicker()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span id="customPillLabel">เลือกวัน</span>
+        </button>
+        <div id="datepickerPopover" class="datepicker-popover" style="display:none;">
+          <div class="dp-title">เลือกช่วงวันที่</div>
+          <div class="dp-row">
+            <label>ตั้งแต่<input type="date" id="dpFrom"></label>
+            <label>ถึง<input type="date" id="dpTo"></label>
+          </div>
+          <div class="dp-actions">
+            <button class="dp-cancel" onclick="closeDatePicker()">ยกเลิก</button>
+            <button class="dp-apply"  onclick="applyCustomRange()">ใช้งาน</button>
+          </div>
         </div>
-        <div class="dp-actions">
-          <button class="dp-cancel" onclick="closeDatePicker()">ยกเลิก</button>
-          <button class="dp-apply"  onclick="applyCustomRange()">ใช้งาน</button>
+      </div>
+    </div>
+    <div class="date-select-wrap" style="display:none;" id="dateSelectWrap">
+      <div class="dp-wrap" style="position:relative;">
+        <select class="date-select" id="dateSelect" onchange="handleDateSelect(this.value)">
+          <option value="today">วันนี้</option>
+          <option value="yesterday">เมื่อวาน</option>
+          <option value="week">7 วัน</option>
+          <option value="month">เดือนนี้</option>
+          <option value="all">ทั้งหมด</option>
+          <option value="custom">กำหนดเอง...</option>
+        </select>
+        <div id="datepickerPopoverMobile" class="datepicker-popover" style="display:none;right:0;left:auto;">
+          <div class="dp-title">เลือกช่วงวันที่</div>
+          <div class="dp-row">
+            <label>ตั้งแต่<input type="date" id="dpFromMobile"></label>
+            <label>ถึง<input type="date" id="dpToMobile"></label>
+          </div>
+          <div class="dp-actions">
+            <button class="dp-cancel" onclick="closeDatePickerMobile()">ยกเลิก</button>
+            <button class="dp-apply"  onclick="applyCustomRangeMobile()">ใช้งาน</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1023,6 +1059,7 @@ const S = { processed:{}, raw:{}, charts:{}, range:'today', timer:null, customSt
 try {
 document.getElementById('sidebarMount').outerHTML = buildSidebar('index');
 document.getElementById('dateBarMount').outerHTML = buildDateBar();
+syncDateUI();
 document.getElementById('headerDate').textContent =
   new Date().toLocaleDateString('th-TH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 } catch(bootErr) {
@@ -1038,6 +1075,7 @@ function setRange(range){
   S.range=range;
   if(range!=='custom') closeDatePicker();
   document.querySelectorAll('.pill[data-r]').forEach(p=>p.classList.toggle('active',p.dataset.r===range));
+  const sel=document.getElementById('dateSelect'); if(sel&&range!=='custom') sel.value=range;
   const el=document.getElementById('overviewSub');
   if(el) el.textContent='ยอดรวมทุกสาขา — '+fmtRangeLabel(range,S.customStart,S.customEnd);
   CFG.STORES.forEach(st=>{ if(S.raw[st.id]) S.processed[st.id]=processStore(S.raw[st.id],st); });

@@ -890,7 +890,15 @@ function renderMini(canvasId,series,color,rgb){
   if(!hasChart()) return;
   killChart(canvasId);
   const canvas=document.getElementById(canvasId); if(!canvas) return;
-  S.charts[canvasId]=new Chart(canvas,{type:'line',data:{labels:series.map((_,i)=>i),datasets:[{data:series.map(p=>p.sales),borderColor:color,borderWidth:1.5,pointRadius:0,fill:true,backgroundColor:`rgba(${rgb},.08)`,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}},e
+  S.charts[canvasId]=new Chart(canvas,{type:'line',data:{labels:series.map((_,i)=>i),datasets:[{data:series.map(p=>p.sales),borderColor:color,borderWidth:1.5,pointRadius:0,fill:true,backgroundColor:`rgba(${rgb},.08)`,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}},elements:{line:{tension:.4}}}});
+}
+
+/* ── EXPORT CSV ──────────────────────────────────────── */
+function doExport(rows,filename){
+  const csv=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'})),download:filename||('export_'+new Date().toISOString().slice(0,10)+'.csv')});
+  document.body.appendChild(a); a.click(); setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(a.href);},100);
+}
 </script>
 </head>
 <body>

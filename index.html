@@ -1056,9 +1056,6 @@ window.addEventListener('error',function(e){
 const S = { processed:{}, raw:{}, charts:{}, range:'today', timer:null, customStart:null, customEnd:null };
 
 /* ── BOOT ────────────────────────────────────────────── */
-try {
-document.getElementById('sidebarMount').outerHTML = buildSidebar('index');
-document.getElementById('dateBarMount').outerHTML = buildDateBar();
 function handleDateSelect(val){
   if(val==='custom'){
     const pop=document.getElementById('datepickerPopoverMobile');
@@ -1090,6 +1087,10 @@ function syncDateUI(){
   if(pills) pills.style.display=mobile?'none':'flex';
 }
 window.addEventListener('resize',syncDateUI);
+
+try {
+document.getElementById('sidebarMount').outerHTML = buildSidebar('index');
+document.getElementById('dateBarMount').outerHTML = buildDateBar();
 syncDateUI();
 document.getElementById('headerDate').textContent =
   new Date().toLocaleDateString('th-TH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
